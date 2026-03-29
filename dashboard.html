@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0A1D37"/>
+  <title>Dashboard – SafeHer</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">Safe<span>Her</span> 🛡️</div>
+    <div class="nav-icons">
+      <a href="settings.html" title="Settings">⚙️</a>
+      <a href="#" id="logout-btn" title="Logout">🚪</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <!-- Greeting -->
+    <div class="greeting-card">
+      <h2>Hello, <span id="user-name">User</span> 👋</h2>
+      <p>Stay aware. Stay safe.</p>
+      <div class="status-row">
+        <span class="badge badge-safe" id="safety-status">🟢 Safe Mode Active</span>
+      </div>
+    </div>
+
+    <!-- Quick SOS -->
+    <a href="sos.html" class="quick-sos">
+      <div class="qs-text">
+        <h3>🚨 Emergency SOS</h3>
+        <p>Tap to send instant alert to contacts</p>
+      </div>
+      <div class="qs-icon">🆘</div>
+    </a>
+
+    <!-- Feature Cards -->
+    <p class="section-title">Safety Features</p>
+    <div class="card-grid">
+      <a href="tracking.html" class="card" style="text-decoration:none;color:inherit;">
+        <div class="card-icon">📍</div>
+        <div class="card-title">Live Tracking</div>
+        <div class="card-sub">Share your location</div>
+      </a>
+      <a href="safe-route.html" class="card" style="text-decoration:none;color:inherit;">
+        <div class="card-icon">🗺️</div>
+        <div class="card-title">Safe Route</div>
+        <div class="card-sub">Navigate safely</div>
+      </a>
+      <a href="evidence.html" class="card" style="text-decoration:none;color:inherit;">
+        <div class="card-icon">🎥</div>
+        <div class="card-title">Evidence</div>
+        <div class="card-sub">Auto-record proof</div>
+      </a>
+      <a href="contacts.html" class="card" style="text-decoration:none;color:inherit;">
+        <div class="card-icon">👥</div>
+        <div class="card-title">Contacts</div>
+        <div class="card-sub">Emergency people</div>
+      </a>
+    </div>
+
+    <!-- AI Detection Card -->
+    <div class="card mt-16" style="background:linear-gradient(135deg,#0A1D37,#1a3a6b);color:#fff;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:1.5rem;margin-bottom:6px;">🤖</div>
+          <div class="card-title" style="color:#fff;">AI Threat Detection</div>
+          <div class="card-sub" style="color:rgba(255,255,255,0.7);">Monitors surroundings via camera</div>
+        </div>
+        <div id="ai-toggle" class="toggle" onclick="toggleAI(this)" title="Toggle AI Detection"></div>
+      </div>
+    </div>
+
+    <!-- Voice SOS Card -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:1.5rem;margin-bottom:6px;">🎙️</div>
+          <div class="card-title">Voice SOS</div>
+          <div class="card-sub">Say "HELP ME" to trigger SOS</div>
+        </div>
+        <div id="voice-toggle" class="toggle" onclick="toggleVoice(this)" title="Toggle Voice SOS"></div>
+      </div>
+      <div id="voice-status" class="alert-banner alert-info mt-8 hidden">🎙️ Listening for keyword...</div>
+    </div>
+
+    <!-- Recent Activity -->
+    <p class="section-title mt-16">Recent Activity</p>
+    <div id="recent-activity">
+      <div class="card" style="text-align:center;color:var(--text-muted);padding:30px;">
+        <div style="font-size:2rem;margin-bottom:8px;">📋</div>
+        <div>No recent activity</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="active"><span class="icon">🏠</span>Home</a>
+    <a href="tracking.html"><span class="icon">📍</span>Track</a>
+    <a href="sos.html" class="sos-nav"><span class="icon">🆘</span>SOS</a>
+    <a href="safe-route.html"><span class="icon">🗺️</span>Route</a>
+    <a href="contacts.html"><span class="icon">👥</span>Contacts</a>
+  </nav>
+
+  <script src="js/app.js"></script>
+  <script src="js/voice.js"></script>
+  <script>
+    requireAuth();
+    const user = getUser();
+    if (user) document.getElementById('user-name').textContent = user.name.split(' ')[0];
+
+    document.getElementById('logout-btn').addEventListener('click', function(e) {
+      e.preventDefault();
+      logout();
+    });
+
+    function toggleAI(el) {
+      el.classList.toggle('on');
+      if (el.classList.contains('on')) {
+        window.location.href = 'evidence.html?ai=1';
+      }
+    }
+
+    function toggleVoice(el) {
+      el.classList.toggle('on');
+      const status = document.getElementById('voice-status');
+      if (el.classList.contains('on')) {
+        status.classList.remove('hidden');
+        startVoiceSOS();
+      } else {
+        status.classList.add('hidden');
+        stopVoiceSOS();
+      }
+    }
+
+    // Load recent activity from localStorage
+    const logs = JSON.parse(localStorage.getItem('safeher_activity') || '[]');
+    if (logs.length > 0) {
+      const container = document.getElementById('recent-activity');
+      container.innerHTML = logs.slice(-3).reverse().map(log => `
+        <div class="card" style="padding:14px 16px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:1.3rem;">${log.icon}</span>
+            <div>
+              <div style="font-size:0.88rem;font-weight:600;">${log.title}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">${log.time}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>

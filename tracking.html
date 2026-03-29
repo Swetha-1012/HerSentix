@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0A1D37"/>
+  <title>Live Tracking – SafeHer</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">📍 Live Tracking</div>
+    <div class="nav-icons"><a href="dashboard.html">🏠</a></div>
+  </nav>
+
+  <div class="page">
+    <div id="alert-box" class="alert-banner hidden"></div>
+
+    <!-- Map -->
+    <div id="map-container">
+      <div id="map" style="width:100%;height:340px;"></div>
+    </div>
+
+    <!-- Location Info -->
+    <div class="location-info">
+      <div class="loc-row">
+        <span class="loc-icon">🌐</span>
+        <div>
+          <div class="loc-label">Latitude</div>
+          <div class="loc-value" id="lat-val">Fetching...</div>
+        </div>
+      </div>
+      <div class="loc-row">
+        <span class="loc-icon">🌐</span>
+        <div>
+          <div class="loc-label">Longitude</div>
+          <div class="loc-value" id="lng-val">Fetching...</div>
+        </div>
+      </div>
+      <div class="loc-row">
+        <span class="loc-icon">🎯</span>
+        <div>
+          <div class="loc-label">Accuracy</div>
+          <div class="loc-value" id="acc-val">—</div>
+        </div>
+      </div>
+      <div class="loc-row">
+        <span class="loc-icon">🕐</span>
+        <div>
+          <div class="loc-label">Last Updated</div>
+          <div class="loc-value" id="time-val">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tracking Controls -->
+    <div class="card mt-16">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div>
+          <div class="card-title">Continuous Tracking</div>
+          <div class="card-sub">Share live location with contacts</div>
+        </div>
+        <div id="track-toggle" class="toggle" onclick="toggleTracking(this)"></div>
+      </div>
+      <div id="tracking-status" class="alert-banner alert-info hidden">
+        📡 Tracking active — location saved every 30s
+      </div>
+      <button class="btn btn-primary btn-full mt-8" onclick="shareLocation()">📤 Share Location Link</button>
+    </div>
+
+    <!-- Location History -->
+    <p class="section-title mt-16">Location History</p>
+    <div id="location-history">
+      <div class="card" style="text-align:center;color:var(--text-muted);padding:24px;">
+        <div style="font-size:2rem;margin-bottom:8px;">📍</div>
+        <div>No history yet</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="dashboard.html"><span class="icon">🏠</span>Home</a>
+    <a href="tracking.html" class="active"><span class="icon">📍</span>Track</a>
+    <a href="sos.html" class="sos-nav"><span class="icon">🆘</span>SOS</a>
+    <a href="safe-route.html"><span class="icon">🗺️</span>Route</a>
+    <a href="contacts.html"><span class="icon">👥</span>Contacts</a>
+  </nav>
+
+  <!-- Google Maps -->
+  <script>
+    const MAPS_KEY = localStorage.getItem('safeher_maps_key') || 'YOUR_GOOGLE_MAPS_API_KEY';
+    let map, marker, trackingInterval = null;
+    let currentLat = null, currentLng = null;
+
+    function initMap(lat, lng) {
+      if (typeof google === 'undefined') {
+        document.getElementById('map').innerHTML = `
+          <div class="map-placeholder">
+            <div style="font-size:3rem;">🗺️</div>
+            <div style="font-weight:600;">Map Preview</div>
+            <div style="font-size:0.8rem;margin-top:4px;">Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}</div>
+            <div style="font-size:0.75rem;color:#999;margin-top:8px;">Add Google Maps API key in Settings</div>
+          </div>`;
+        return;
+      }
+      map = new google.maps.Map(document.getElementById('map'), {
+        center: { lat, lng }, zoom: 15,
+        styles: [{ featureType: 'all', stylers: [{ saturation: -20 }] }]
+      });
+      marker = new google.maps.Marker({
+        position: { lat, lng }, map,
+        icon: { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#E63946" stroke="#fff" stroke-width="3"/><circle cx="16" cy="16" r="4" fill="#fff"/></svg>'), scaledSize: new google.maps.Size(32, 32) }
+      });
+    }
+
+    function updateLocation(pos) {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const acc = pos.coords.accuracy;
+      currentLat = lat; currentLng = lng;
+
+      document.getElementById('lat-val').textContent = lat.toFixed(6);
+      document.getElementById('lng-val').textContent = lng.toFixed(6);
+      document.getElementById('acc-val').textContent = Math.round(acc) + ' meters';
+      document.getElementById('time-val').textContent = new Date().toLocaleTimeString();
+
+      if (map && marker) {
+        map.setCenter({ lat, lng });
+        marker.setPosition({ lat, lng });
+      } else {
+        initMap(lat, lng);
+      }
+
+      // Save to history
+      const history = JSON.parse(localStorage.getItem('safeher_location_history') || '[]');
+      history.push({ lat, lng, time: new Date().toISOString() });
+      if (history.length > 50) history.shift();
+      localStorage.setItem('safeher_location_history', JSON.stringify(history));
+      renderHistory();
+
+      // Save to backend
+      saveLocationToBackend(lat, lng);
+    }
+
+    function renderHistory() {
+      const history = JSON.parse(localStorage.getItem('safeher_location_history') || '[]');
+      if (history.length === 0) return;
+      const container = document.getElementById('location-history');
+      container.innerHTML = history.slice(-5).reverse().map(h => `
+        <div class="loc-row" style="margin-bottom:8px;">
+          <span class="loc-icon">📍</span>
+          <div>
+            <div class="loc-value">${parseFloat(h.lat).toFixed(5)}, ${parseFloat(h.lng).toFixed(5)}</div>
+            <div class="loc-label">${new Date(h.time).toLocaleString()}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveLocationToBackend(lat, lng) {
+      const token = localStorage.getItem('safeher_token');
+      if (!token || token === 'demo_token_123') return;
+      try {
+        await fetch('api/save_location.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ latitude: lat, longitude: lng })
+        });
+      } catch (e) {}
+    }
+
+    function toggleTracking(el) {
+      el.classList.toggle('on');
+      const status = document.getElementById('tracking-status');
+      if (el.classList.contains('on')) {
+        status.classList.remove('hidden');
+        trackingInterval = setInterval(() => {
+          navigator.geolocation.getCurrentPosition(updateLocation);
+        }, 30000);
+      } else {
+        status.classList.add('hidden');
+        if (trackingInterval) clearInterval(trackingInterval);
+      }
+    }
+
+    function shareLocation() {
+      if (!currentLat) { alert('Location not available yet'); return; }
+      const url = `https://maps.google.com/?q=${currentLat},${currentLng}`;
+      if (navigator.share) {
+        navigator.share({ title: 'My Live Location – SafeHer', text: 'Track my location:', url });
+      } else {
+        navigator.clipboard.writeText(url).then(() => {
+          const ab = document.getElementById('alert-box');
+          ab.textContent = '✅ Location link copied to clipboard!';
+          ab.className = 'alert-banner alert-success';
+          ab.classList.remove('hidden');
+          setTimeout(() => ab.classList.add('hidden'), 3000);
+        });
+      }
+    }
+
+    // Start watching location
+    if (navigator.geolocation) {
+      navigator.geolocation.watchPosition(updateLocation, (err) => {
+        document.getElementById('alert-box').textContent = '⚠️ Location access denied. Please enable GPS.';
+        document.getElementById('alert-box').className = 'alert-banner alert-danger';
+        document.getElementById('alert-box').classList.remove('hidden');
+      }, { enableHighAccuracy: true, maximumAge: 10000 });
+    }
+
+    renderHistory();
+  </script>
+
+  <script async defer
+    src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=Function.prototype">
+  </script>
+  <script src="js/app.js"></script>
+</body>
+</html>

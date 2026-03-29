@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0A1D37"/>
+  <title>SafeHer – Women Safety App</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="manifest" href="manifest.json"/>
+</head>
+<body>
+  <div class="onboard-wrap">
+    <div class="onboard-logo">🛡️</div>
+    <h1 class="onboard-title">Safe<span>Her</span></h1>
+    <p class="onboard-sub">Your personal safety companion — AI-powered protection, always by your side.</p>
+
+    <div class="onboard-features">
+      <div class="onboard-feature">
+        <span class="feat-icon">🤖</span>
+        <div class="feat-text">
+          <strong>AI Threat Detection</strong>
+          Detects suspicious persons using TensorFlow.js
+        </div>
+      </div>
+      <div class="onboard-feature">
+        <span class="feat-icon">🎙️</span>
+        <div class="feat-text">
+          <strong>Voice SOS</strong>
+          Say "HELP ME" to trigger emergency alert
+        </div>
+      </div>
+      <div class="onboard-feature">
+        <span class="feat-icon">📍</span>
+        <div class="feat-text">
+          <strong>Live GPS Tracking</strong>
+          Real-time location shared with contacts
+        </div>
+      </div>
+      <div class="onboard-feature">
+        <span class="feat-icon">🗺️</span>
+        <div class="feat-text">
+          <strong>Safe Route Navigation</strong>
+          Avoid danger zones, find safe paths
+        </div>
+      </div>
+    </div>
+
+    <div class="onboard-btns">
+      <a href="register.html" class="btn btn-white btn-full">Get Started</a>
+      <a href="login.html" class="btn btn-ghost btn-full">I already have an account</a>
+    </div>
+
+    <p style="margin-top:24px;font-size:0.75rem;opacity:0.5;">Your safety is our priority. Always.</p>
+  </div>
+
+  <script>
+    // Redirect if already logged in
+    if (localStorage.getItem('safeher_token')) {
+      window.location.href = 'dashboard.html';
+    }
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

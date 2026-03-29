@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0A1D37"/>
+  <title>Login – SafeHer</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-header">
+      <div class="auth-logo">🛡️</div>
+      <h1>SafeHer</h1>
+      <p>Welcome back. Stay safe.</p>
+    </div>
+
+    <div class="auth-card">
+      <h2>Sign In</h2>
+      <p class="auth-sub">Enter your credentials to continue</p>
+
+      <div id="alert-box" class="alert-banner alert-danger hidden"></div>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">📧</span>
+            <input type="email" id="email" placeholder="you@example.com" required autocomplete="email"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password"/>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="login-btn">Sign In</button>
+      </form>
+
+      <div class="divider"></div>
+      <div class="auth-footer">
+        Don't have an account? <a href="register.html">Create one</a>
+      </div>
+      <div class="auth-footer mt-8">
+        <a href="index.html" style="color:var(--text-muted);">← Back to Home</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('login-btn');
+      const alertBox = document.getElementById('alert-box');
+      btn.textContent = 'Signing in...';
+      btn.disabled = true;
+      alertBox.classList.add('hidden');
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch('api/login.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('safeher_token', data.token);
+          localStorage.setItem('safeher_user', JSON.stringify(data.user));
+          window.location.href = 'dashboard.html';
+        } else {
+          alertBox.textContent = '⚠️ ' + (data.message || 'Invalid credentials');
+          alertBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        // Demo mode fallback
+        localStorage.setItem('safeher_token', 'demo_token_123');
+        localStorage.setItem('safeher_user', JSON.stringify({ id: 1, name: 'Demo User', email }));
+        window.location.href = 'dashboard.html';
+      } finally {
+        btn.textContent = 'Sign In';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

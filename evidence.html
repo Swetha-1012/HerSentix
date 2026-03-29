@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0A1D37"/>
+  <title>Evidence Recording – SafeHer</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    #camera-feed { width:100%; border-radius:var(--radius); overflow:hidden; background:#000; margin-bottom:16px; position:relative; }
+    #camera-feed video { width:100%; display:block; max-height:280px; object-fit:cover; border-radius:var(--radius); }
+    #ai-canvas { position:absolute; top:0; left:0; width:100%; height:100%; border-radius:var(--radius); pointer-events:none; }
+    .rec-controls { display:flex; gap:10px; margin-bottom:16px; }
+    .rec-controls button { flex:1; }
+    .evidence-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .ev-thumb { background:var(--white); border-radius:var(--radius-sm); overflow:hidden; box-shadow:var(--shadow); }
+    .ev-thumb img { width:100%; height:90px; object-fit:cover; display:block; }
+    .ev-thumb .ev-info { padding:6px 8px; font-size:0.72rem; color:var(--text-muted); }
+    .timer-display { font-size:2rem; font-weight:800; color:var(--accent); text-align:center; margin:8px 0; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">🎥 Evidence</div>
+    <div class="nav-icons"><a href="dashboard.html">🏠</a></div>
+  </nav>
+
+  <div class="page">
+    <!-- AI Detection Status -->
+    <div class="ai-status scanning" id="ai-status">
+      <span class="ai-dot"></span>
+      <span id="ai-status-text">AI Detection: Initializing...</span>
+    </div>
+
+    <!-- Camera Feed -->
+    <div id="camera-feed">
+      <video id="video-el" autoplay muted playsinline></video>
+      <canvas id="ai-canvas"></canvas>
+    </div>
+
+    <!-- Recording Indicator -->
+    <div class="recording-indicator hidden" id="rec-indicator">
+      <div class="rec-dot"></div>
+      <div>
+        <div style="font-size:0.88rem;font-weight:700;color:var(--accent);">Recording Active</div>
+        <div class="timer-display" id="rec-timer">00:00</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="rec-controls">
+      <button class="btn btn-primary" id="start-rec-btn" onclick="startRecording()">🎙️ Start Recording</button>
+      <button class="btn btn-accent hidden" id="stop-rec-btn" onclick="stopRecording()">⏹ Stop</button>
+      <button class="btn btn-outline" onclick="capturePhoto()">📸 Capture</button>
+    </div>
+
+    <!-- Auto-capture toggle -->
+    <div class="card" style="padding:14px 16px;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="card-title">Auto Photo Capture</div>
+          <div class="card-sub">Capture image every 5 seconds</div>
+        </div>
+        <div id="auto-capture-toggle" class="toggle" onclick="toggleAutoCapture(this)"></div>
+      </div>
+    </div>
+
+    <!-- Captured Evidence -->
+    <p class="section-title">Captured Evidence</p>
+    <div id="evidence-grid" class="evidence-grid">
+      <div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:20px;">
+        <div style="font-size:2rem;margin-bottom:8px;">📷</div>
+        <div>No evidence captured yet</div>
+      </div>
+    </div>
+
+    <!-- Upload to Cloud -->
+    <button class="btn btn-primary btn-full mt-16" id="upload-btn" onclick="uploadEvidence()">☁️ Upload to Cloud Storage</button>
+    <div id="upload-status" class="alert-banner hidden mt-8"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="dashboard.html"><span class="icon">🏠</span>Home</a>
+    <a href="tracking.html"><span class="icon">📍</span>Track</a>
+    <a href="sos.html" class="sos-nav"><span class="icon">🆘</span>SOS</a>
+    <a href="safe-route.html"><span class="icon">🗺️</span>Route</a>
+    <a href="contacts.html"><span class="icon">👥</span>Contacts</a>
+  </nav>
+
+  <script src="js/app.js"></script>
+  <script src="js/evidence.js"></script>
+  <script src="js/ai-detection.js"></script>
+  <script>
+    requireAuth();
+    initCamera();
+    // Auto-start if triggered from SOS or AI
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('ai') === '1' || params.get('sos') === '1') {
+      setTimeout(() => { startRecording(); toggleAutoCapture(document.getElementById('auto-capture-toggle')); }, 1000);
+    }
+  </script>
+</body>
+</html>
