@@ -1,3 +1,4 @@
+ HEAD
 # SafeHer – Women Safety PWA
 
 ## System Architecture
@@ -82,3 +83,7 @@ Add to `evidence.html` before closing `</body>`:
 - **GPS Tracking**: Geolocation watchPosition with 30s backend sync
 - **Safe Routes**: Google Maps Directions API with walking mode
 - **PWA**: Installable, works offline, background sync for SOS
+
+# HerSentix
+This app is highly useful for women while travelling to a place alone. This app contains features that makes women to fight the danger alone.
+ 7e159e187a5ade890eeb0d2200a99af68517ccc7
